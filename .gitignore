@@ -1,0 +1,18 @@
+﻿# Game dependencies
+libs/
+
+# Build outputs
+bin/
+obj/
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Diagnostics
+diagnostico.txt
+
+# Logs
+*.log
