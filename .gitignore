@@ -16,3 +16,5 @@ diagnostico.txt
 
 # Logs
 *.log
+
+diagnostico*.txt
