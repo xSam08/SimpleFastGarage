@@ -4,7 +4,7 @@ using SimpleFastGarage.Features;
 [assembly: MelonInfo(
     typeof(SimpleFastGarage.Main),
     "SimpleFastGarage",
-    "0.1.0",
+    "0.2.1",
     "SimpleFastGarage"
 )]
 
@@ -15,15 +15,19 @@ namespace SimpleFastGarage
         public override void OnInitializeMelon()
         {
             MelonLogger.Msg(
-                "SimpleFastGarage v0.1.0 initialized."
+                "SimpleFastGarage v0.2.1 initialized."
             );
 
             LiftSpeed.Initialize(HarmonyInstance);
+            ExteriorWash.Initialize(HarmonyInstance);
+            InteriorClean.Initialize(HarmonyInstance);
         }
 
         public override void OnUpdate()
         {
             LiftSpeed.Update();
+            ExteriorWash.Update();
+            InteriorClean.Update();
         }
     }
 }
