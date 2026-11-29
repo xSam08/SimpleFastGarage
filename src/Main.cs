@@ -4,7 +4,7 @@ using SimpleFastGarage.Features;
 [assembly: MelonInfo(
     typeof(SimpleFastGarage.Main),
     "SimpleFastGarage",
-    "0.3.2",
+    "0.4.0",
     "SimpleFastGarage"
 )]
 
@@ -15,7 +15,7 @@ namespace SimpleFastGarage
         public override void OnInitializeMelon()
         {
             MelonLogger.Msg(
-                "SimpleFastGarage v0.3.2 initialized."
+                "SimpleFastGarage v0.4.0 initialized."
             );
 
             LiftSpeed.Initialize(HarmonyInstance);
