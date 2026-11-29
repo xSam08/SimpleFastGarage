@@ -5,16 +5,21 @@ libs/
 bin/
 obj/
 
+# Compiled assemblies
+*.dll
+*.pdb
+*.exe
+
 # IDE
 .vs/
 .vscode/
 *.user
 *.suo
 
-# Diagnostics
-diagnostico.txt
-
-# Logs
+# Logs and diagnostic reports
 *.log
 
-diagnostico*.txt
+# Operating system files
+Thumbs.db
+Desktop.ini
+.DS_Store

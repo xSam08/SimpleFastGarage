@@ -1,24 +1,36 @@
 using System;
 using HarmonyLib;
 using MelonLoader;
-using UnityEngine;
 
 namespace SimpleFastGarage.Features
 {
+    /// <summary>
+    /// Provides automatic acceleration for exterior vehicle washing.
+    /// Intercepts garage tool animations and delegates service timing
+    /// and audio synchronization to the shared ServiceTiming component.
+    /// </summary>
     internal static class ExteriorWash
     {
+        /// <summary>
+        /// Manages exterior washing service timing with a target
+        /// effect duration of two seconds.
+        /// </summary>
         private static readonly ServiceTiming timing =
             new ServiceTiming("ExteriorWash", 2.0f);
 
+        /// <summary>
+        /// Registers Harmony prefix and postfix patches for the
+        /// GarageTool.StartAnim method to intercept exterior washing.
+        /// </summary>
+        /// <param name="harmony">
+        /// The Harmony instance used to register runtime patches.
+        /// </param>
         internal static void Initialize(HarmonyLib.Harmony harmony)
         {
             var original = AccessTools.Method(
                 typeof(GarageTool),
                 "StartAnim",
-                new Type[]
-                {
-                    typeof(CarLoader)
-                }
+                new Type[] { typeof(CarLoader) }
             );
 
             var prefix = AccessTools.Method(
@@ -49,33 +61,39 @@ namespace SimpleFastGarage.Features
             );
 
             MelonLogger.Msg(
-                "[ExteriorWash] GarageTool.StartAnim patch registered."
-            );
-
-            MelonLogger.Msg(
-                "[ExteriorWash] F8: Toggle exterior wash acceleration."
+                "[ExteriorWash] Enabled (2.0s)."
             );
         }
 
+        /// <summary>
+        /// Updates active exterior washing services to synchronize
+        /// audio playback and restore original effect durations.
+        /// </summary>
         internal static void Update()
         {
             timing.Update();
-
-            if (Input.GetKeyDown(KeyCode.F8))
-            {
-                timing.Toggle();
-            }
         }
 
-        private static void BeforeStartAnim(GarageTool __instance)
+        /// <summary>
+        /// Intercepts garage tool animation initialization and applies
+        /// accelerated service timing when the tool is a CarWashLogic
+        /// instance. Other garage tools remain unaffected by this patch.
+        /// </summary>
+        /// <param name="__instance">
+        /// The garage tool instance associated with the intercepted method.
+        /// </param>
+        private static void BeforeStartAnim(
+            GarageTool __instance
+        )
         {
-            if (!timing.Enabled || __instance == null)
+            if (__instance == null)
             {
                 return;
             }
 
             try
             {
+                // Restrict this patch to exterior washing tools.
                 var carWash = __instance.TryCast<CarWashLogic>();
 
                 if (carWash != null)
@@ -91,9 +109,19 @@ namespace SimpleFastGarage.Features
             }
         }
 
-        private static void AfterStartAnim(GarageTool __instance)
+        /// <summary>
+        /// Marks an exterior washing service as started after the
+        /// original garage tool animation method has executed.
+        /// Initializes the service completion and audio synchronization timers.
+        /// </summary>
+        /// <param name="__instance">
+        /// The garage tool instance associated with the intercepted method.
+        /// </param>
+        private static void AfterStartAnim(
+            GarageTool __instance
+        )
         {
-            if (!timing.Enabled || __instance == null)
+            if (__instance == null)
             {
                 return;
             }
