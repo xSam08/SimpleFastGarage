@@ -26,7 +26,14 @@ namespace SimpleFastGarage.Features
                 nameof(BeforeStartAnim)
             );
 
-            if (original == null || prefix == null)
+            var postfix = AccessTools.Method(
+                typeof(ExteriorWash),
+                nameof(AfterStartAnim)
+            );
+
+            if (original == null ||
+                prefix == null ||
+                postfix == null)
             {
                 MelonLogger.Warning(
                     "[ExteriorWash] Could not find target methods."
@@ -37,7 +44,8 @@ namespace SimpleFastGarage.Features
 
             harmony.Patch(
                 original,
-                prefix: new HarmonyMethod(prefix)
+                prefix: new HarmonyMethod(prefix),
+                postfix: new HarmonyMethod(postfix)
             );
 
             MelonLogger.Msg(
@@ -51,6 +59,8 @@ namespace SimpleFastGarage.Features
 
         internal static void Update()
         {
+            timing.Update();
+
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 timing.Toggle();
@@ -68,17 +78,39 @@ namespace SimpleFastGarage.Features
             {
                 var carWash = __instance.TryCast<CarWashLogic>();
 
-                if (carWash == null)
+                if (carWash != null)
                 {
-                    return;
+                    timing.Apply(carWash);
                 }
-
-                timing.Apply(carWash);
             }
             catch (Exception exception)
             {
                 MelonLogger.Error(
-                    $"[ExteriorWash] {exception}"
+                    $"[ExteriorWash] Prefix: {exception}"
+                );
+            }
+        }
+
+        private static void AfterStartAnim(GarageTool __instance)
+        {
+            if (!timing.Enabled || __instance == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var carWash = __instance.TryCast<CarWashLogic>();
+
+                if (carWash != null)
+                {
+                    timing.Started(carWash);
+                }
+            }
+            catch (Exception exception)
+            {
+                MelonLogger.Error(
+                    $"[ExteriorWash] Postfix: {exception}"
                 );
             }
         }

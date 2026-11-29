@@ -26,7 +26,14 @@ namespace SimpleFastGarage.Features
                 nameof(BeforeStartAnim)
             );
 
-            if (original == null || prefix == null)
+            var postfix = AccessTools.Method(
+                typeof(InteriorClean),
+                nameof(AfterStartAnim)
+            );
+
+            if (original == null ||
+                prefix == null ||
+                postfix == null)
             {
                 MelonLogger.Warning(
                     "[InteriorClean] Could not find target methods."
@@ -37,7 +44,8 @@ namespace SimpleFastGarage.Features
 
             harmony.Patch(
                 original,
-                prefix: new HarmonyMethod(prefix)
+                prefix: new HarmonyMethod(prefix),
+                postfix: new HarmonyMethod(postfix)
             );
 
             MelonLogger.Msg(
@@ -51,6 +59,8 @@ namespace SimpleFastGarage.Features
 
         internal static void Update()
         {
+            timing.Update();
+
             if (Input.GetKeyDown(KeyCode.F9))
             {
                 timing.Toggle();
@@ -62,6 +72,13 @@ namespace SimpleFastGarage.Features
         )
         {
             timing.Apply(__instance);
+        }
+
+        private static void AfterStartAnim(
+            InteriorDetailingToolkitLogic __instance
+        )
+        {
+            timing.Started(__instance);
         }
     }
 }
