@@ -102,11 +102,6 @@
             <Private>False</Private>
         </Reference>
 
-        <Reference Include="UnityEngine.ParticleSystemModule">
-            <HintPath>libs\UnityEngine.ParticleSystemModule.dll</HintPath>
-            <Private>False</Private>
-        </Reference>
-
     </ItemGroup>
 
     <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

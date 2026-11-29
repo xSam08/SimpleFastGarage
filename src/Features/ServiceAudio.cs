@@ -10,31 +10,26 @@ namespace SimpleFastGarage.Features
         private const string WashObjectName = "One shot audio";
         private const string WashClipName = "CMS21 CarWash 5 sec";
 
-        internal static void Stop(
+        internal static bool Accelerate(
             GarageTool tool,
-            string featureName
+            string featureName,
+            float targetDuration
         )
         {
-            if (tool == null)
+            if (tool == null || targetDuration <= 0f)
             {
-                return;
+                return false;
             }
 
             try
             {
-                if (!string.Equals(
-                    tool.sfx,
-                    WashSoundName,
-                    StringComparison.Ordinal
-                ))
+                if (tool.sfx != WashSoundName)
                 {
-                    return;
+                    return false;
                 }
 
                 var sources =
                     UnityEngine.Object.FindObjectsOfType<AudioSource>();
-
-                int stoppedSources = 0;
 
                 foreach (var source in sources)
                 {
@@ -55,33 +50,27 @@ namespace SimpleFastGarage.Features
                         continue;
                     }
 
-                    if (source.loop)
+                    if (source.loop || source.time > 0.3f)
                     {
                         continue;
                     }
 
-                    int instanceId = source.GetInstanceID();
-                    float position = source.time;
-                    float duration = clip.length;
+                    float originalPitch = source.pitch;
+                    float targetPitch = clip.length / targetDuration;
 
-                    source.Stop();
-
-                    stoppedSources++;
+                    source.pitch = Mathf.Clamp(targetPitch, 0.1f, 3.0f);
 
                     MelonLogger.Msg(
-                        $"[{featureName}] Wash audio stopped | " +
-                        $"ID: {instanceId} | " +
-                        $"Clip: {WashClipName} | " +
-                        $"Position: {position:F3}s / " +
-                        $"{duration:F3}s | " +
-                        $"Still playing: {source.isPlaying}"
+                        $"[{featureName}] Wash audio accelerated | " +
+                        $"ID: {source.GetInstanceID()} | " +
+                        $"Pitch: {originalPitch:F3} -> " +
+                        $"{source.pitch:F3} | " +
+                        $"Expected duration: " +
+                        $"{clip.length / source.pitch:F3}s"
                     );
-                }
 
-                MelonLogger.Msg(
-                    $"[{featureName}] Wash audio sources stopped: " +
-                    $"{stoppedSources}"
-                );
+                    return true;
+                }
             }
             catch (Exception exception)
             {
@@ -89,6 +78,8 @@ namespace SimpleFastGarage.Features
                     $"[{featureName}] ServiceAudio: {exception}"
                 );
             }
+
+            return false;
         }
     }
 }

@@ -10,11 +10,12 @@ namespace SimpleFastGarage.Features
         private sealed class ToolState
         {
             internal GarageTool Tool;
-            internal ParticleSystem Particles;
             internal float OriginalDuration;
             internal float EndsAt;
+            internal float AudioSearchEndsAt;
+            internal float NextAudioSearch;
             internal bool Started;
-            internal bool EffectsStopped;
+            internal bool AudioAccelerated;
         }
 
         private readonly string featureName;
@@ -41,11 +42,6 @@ namespace SimpleFastGarage.Features
             MelonLogger.Msg(
                 $"[{featureName}] Acceleration: {Enabled}"
             );
-
-            if (!Enabled)
-            {
-                RestoreAll();
-            }
         }
 
         internal void Apply(GarageTool tool)
@@ -72,21 +68,20 @@ namespace SimpleFastGarage.Features
                     return;
                 }
 
-                tools.Add(
-                    instanceId,
-                    new ToolState
-                    {
-                        Tool = tool,
-                        OriginalDuration = originalDuration
-                    }
-                );
+                var state = new ToolState
+                {
+                    Tool = tool,
+                    OriginalDuration = originalDuration
+                };
+
+                tools.Add(instanceId, state);
 
                 tool.effectTime = targetDuration;
 
                 MelonLogger.Msg(
                     $"[{featureName}] Effect time: " +
                     $"{originalDuration:F4}s -> " +
-                    $"{tool.effectTime:F4}s"
+                    $"{targetDuration:F4}s"
                 );
             }
             catch (Exception exception)
@@ -118,13 +113,14 @@ namespace SimpleFastGarage.Features
                     return;
                 }
 
-                state.Particles = tool.particles;
-                state.EndsAt = Time.time + targetDuration;
                 state.Started = true;
+                state.EndsAt = Time.time + targetDuration;
+                state.AudioSearchEndsAt = Time.unscaledTime + 0.3f;
+                state.NextAudioSearch = Time.unscaledTime;
 
                 MelonLogger.Msg(
-                    $"[{featureName}] Service effects scheduled " +
-                    $"for {targetDuration:F4}s."
+                    $"[{featureName}] Smooth service started | " +
+                    $"Target duration: {targetDuration:F3}s"
                 );
             }
             catch (Exception exception)
@@ -142,13 +138,36 @@ namespace SimpleFastGarage.Features
                 return;
             }
 
+            var completed = new List<int>();
+
             foreach (var entry in tools)
             {
                 var state = entry.Value;
 
-                if (!state.Started || state.EffectsStopped)
+                if (state.Tool == null)
+                {
+                    completed.Add(entry.Key);
+                    continue;
+                }
+
+                if (!state.Started)
                 {
                     continue;
+                }
+
+                if (!state.AudioAccelerated &&
+                    Time.unscaledTime <= state.AudioSearchEndsAt &&
+                    Time.unscaledTime >= state.NextAudioSearch)
+                {
+                    state.NextAudioSearch =
+                        Time.unscaledTime + 0.1f;
+
+                    state.AudioAccelerated =
+                        ServiceAudio.Accelerate(
+                            state.Tool,
+                            featureName,
+                            targetDuration
+                        );
                 }
 
                 if (Time.time < state.EndsAt)
@@ -156,54 +175,17 @@ namespace SimpleFastGarage.Features
                     continue;
                 }
 
-                state.EffectsStopped = true;
-
-                if (state.Tool == null)
-                {
-                    continue;
-                }
-
-                StopParticles(state);
-
-                ServiceAudio.Stop(
-                    state.Tool,
-                    featureName
-                );
+                Restore(state);
+                completed.Add(entry.Key);
 
                 MelonLogger.Msg(
-                    $"[{featureName}] Service effects finished."
+                    $"[{featureName}] Smooth service effects finished."
                 );
             }
-        }
 
-        private void StopParticles(ToolState state)
-        {
-            try
+            foreach (int id in completed)
             {
-                if (state.Particles == null)
-                {
-                    return;
-                }
-
-                if (state.Tool.particles != state.Particles)
-                {
-                    return;
-                }
-
-                state.Particles.Stop(
-                    true,
-                    ParticleSystemStopBehavior.StopEmitting
-                );
-
-                MelonLogger.Msg(
-                    $"[{featureName}] Particle emission stopped."
-                );
-            }
-            catch (Exception exception)
-            {
-                MelonLogger.Error(
-                    $"[{featureName}] Particles: {exception}"
-                );
+                tools.Remove(id);
             }
         }
 
@@ -216,12 +198,16 @@ namespace SimpleFastGarage.Features
                     return;
                 }
 
-                if (state.Tool.effectTime != targetDuration)
+                if (!Mathf.Approximately(
+                    state.Tool.effectTime,
+                    targetDuration
+                ))
                 {
                     return;
                 }
 
-                state.Tool.effectTime = state.OriginalDuration;
+                state.Tool.effectTime =
+                    state.OriginalDuration;
 
                 MelonLogger.Msg(
                     $"[{featureName}] Restored effect time: " +

@@ -8,7 +8,7 @@ namespace SimpleFastGarage.Features
     internal static class ExteriorWash
     {
         private static readonly ServiceTiming timing =
-            new ServiceTiming("ExteriorWash", 1.0f);
+            new ServiceTiming("ExteriorWash", 2.0f);
 
         internal static void Initialize(HarmonyLib.Harmony harmony)
         {
